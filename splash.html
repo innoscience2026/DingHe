@@ -3,20 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>鼎合资讯 · 一个App看懂全球行情</title>
+<title>鼎合资讯 · 开屏广告</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   /* ============================================================
-     鼎合资讯 H5 宣传页
-     色板：深墨蓝底 + 暗金点缀，和App/官网同一套品牌语言
-     排版：Fraunces 做大字冲击，IBM Plex Sans 做正文
-     布局：整屏scroll-snap做"一屏一个观点"的H5叙事
+     鼎合资讯 · 开屏广告（splash ad）
+     单屏自动播放，不需要用户滑动：几个镜头按时间线自动切换，
+     顶部进度条+跳过倒计时，和常见App开屏广告的交互完全一致。
+     最后停在"即将登陆App Store"收尾画面。
      ============================================================ */
   :root{
     --bg: #11131A;
-    --bg-2: #171A23;
     --surface: #1D212C;
     --ink: #F3EFE4;
     --ink-muted: #9AA0B2;
@@ -31,411 +30,301 @@
     --font-body: 'IBM Plex Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     color-scheme: dark;
   }
-
   *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html,body{ margin:0; padding:0; height:100%; }
-  body{
-    background: var(--bg);
-    color: var(--ink);
-    font-family: var(--font-body);
-    overflow-x: hidden;
-  }
-  h1,h2,h3{ font-family: var(--font-display); margin:0; text-wrap: balance; }
+  html,body{ margin:0; padding:0; height:100%; overflow:hidden; }
+  body{ background:#05060A; color:var(--ink); font-family:var(--font-body); }
+  h1,h2,h3{ font-family: var(--font-display); margin:0; text-wrap:balance; }
   p{ margin:0; }
   .num{ font-variant-numeric: tabular-nums; }
 
-  /* Desktop preview chrome: phone-width stage, centered */
+  /* phone-sized stage, fills the viewport on an actual phone, centered preview on desktop */
   .stage{
-    max-width: 480px;
-    margin: 0 auto;
     position: relative;
+    width: 100%; height: 100dvh;
+    max-width: 480px; margin: 0 auto;
     background: var(--bg);
-  }
-  @media (min-width: 620px){
-    body{ background: #05060A; padding: 28px 0; }
-    .stage{
-      min-height: calc(100dvh - 56px);
-      border-radius: 36px;
-      overflow: hidden;
-      box-shadow: 0 40px 100px -30px rgba(0,0,0,0.7), 0 0 0 1px var(--rule);
-    }
-  }
-
-  .scroller{
-    scroll-snap-type: y mandatory;
-    overflow-y: auto;
-    height: 100dvh;
-    scrollbar-width: none;
-  }
-  .scroller::-webkit-scrollbar{ display:none; }
-  @media (min-width: 620px){ .scroller{ height: calc(100dvh - 56px); } }
-
-  section.screen{
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
-    min-height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    position: relative;
-    padding: 32px 28px;
     overflow: hidden;
   }
-  @media (min-width: 620px){ section.screen{ min-height: calc(100dvh - 56px); } }
-
-  /* ---- progress dots ---- */
-  .dots{
-    position: fixed; right: 10px; top: 50%; transform: translateY(-50%);
-    display: flex; flex-direction: column; gap: 9px; z-index: 50;
-  }
-  @media (min-width: 620px){ .dots{ right: calc((100% - 480px)/2 + 14px); } }
-  .dot{ width: 6px; height: 6px; border-radius: 50%; background: var(--ink-faint); transition: all 0.3s ease; }
-  .dot.active{ background: var(--accent); height: 18px; border-radius: 3px; }
-
-  /* ---- reveal utility ---- */
-  .rv{ opacity: 0; transform: translateY(28px); transition: opacity 0.7s cubic-bezier(.2,.7,.2,1), transform 0.7s cubic-bezier(.2,.7,.2,1); }
-  .is-in .rv{ opacity: 1; transform: translateY(0); }
-  .rv1{ transition-delay: .05s; } .rv2{ transition-delay: .18s; } .rv3{ transition-delay: .31s; }
-  .rv4{ transition-delay: .44s; } .rv5{ transition-delay: .57s; } .rv6{ transition-delay: .7s; }
-  @media (prefers-reduced-motion: reduce){
-    .rv{ opacity:1; transform:none; transition:none; }
+  @media (min-width:620px){
+    body{ display:flex; align-items:center; justify-content:center; }
+    .stage{ height: 844px; border-radius: 44px; box-shadow: 0 50px 120px -30px rgba(0,0,0,.8), 0 0 0 1px var(--rule); }
   }
 
-  /* ---- decorative glow blobs ---- */
-  .blob{
-    position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.35; pointer-events: none;
-    animation: drift 14s ease-in-out infinite;
+  /* ---- top chrome: ad label + skip/countdown + progress segments ---- */
+  .chrome{
+    position:absolute; top:0; left:0; right:0; z-index: 40;
+    padding: 16px 16px 0;
+    padding-top: max(16px, env(safe-area-inset-top));
   }
-  @keyframes drift{ 0%,100%{ transform: translate(0,0) scale(1);} 50%{ transform: translate(14px,-18px) scale(1.08);} }
-  @media (prefers-reduced-motion: reduce){ .blob{ animation: none; } }
+  .segments{ display:flex; gap:5px; }
+  .seg{ flex:1; height:3px; border-radius:2px; background: rgba(255,255,255,0.18); overflow:hidden; }
+  .seg i{ display:block; height:100%; width:0%; background: var(--accent); border-radius:2px; }
+  .seg.done i{ width:100%; }
+  .seg.live i{ animation: fillseg linear forwards; }
+  @keyframes fillseg{ from{ width:0%; } to{ width:100%; } }
 
+  .chrome-row{ display:flex; align-items:center; justify-content:space-between; margin-top: 10px; }
+  .adtag{
+    font-size: .64rem; font-weight:600; letter-spacing:.05em; color: var(--ink-faint);
+    border: 1px solid var(--rule); border-radius: 5px; padding: 2px 6px;
+  }
+  .skipbtn{
+    display:flex; align-items:center; gap:6px; font-size:.76rem; font-weight:600; color: var(--ink);
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 999px; padding: 5px 12px 5px 10px; cursor:pointer;
+  }
+  .skipbtn .ring{
+    width:16px; height:16px; border-radius:50%;
+    background: conic-gradient(var(--accent) var(--pct,0%), rgba(255,255,255,0.22) 0);
+    display:flex; align-items:center; justify-content:center; flex:none;
+  }
+  .skipbtn .ring::after{ content:""; width:10px; height:10px; border-radius:50%; background: var(--bg); }
+
+  /* ---- scenes: absolutely stacked, cross-fade ---- */
+  .scene{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center;
+    padding: 32px 30px; opacity:0; pointer-events:none;
+    transition: opacity .5s ease;
+  }
+  .scene.active{ opacity:1; pointer-events:auto; }
+
+  .blob{ position:absolute; border-radius:50%; filter: blur(60px); opacity:.35; pointer-events:none; }
+
+  .el{ opacity:0; transform: translateY(22px); transition: opacity .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1); }
+  .scene.active .el{ opacity:1; transform:none; }
+  .d1{ transition-delay:.05s; } .d2{ transition-delay:.16s; } .d3{ transition-delay:.27s; }
+  .d4{ transition-delay:.38s; } .d5{ transition-delay:.49s; } .d6{ transition-delay:.6s; }
+  @media (prefers-reduced-motion: reduce){ .el{ opacity:1; transform:none; transition:none; } }
+
+  .mark{
+    width: 72px; height:72px; border-radius: 20px; display:flex; align-items:center; justify-content:center;
+    background: linear-gradient(145deg,#262B38,#171A23); border:1px solid var(--rule);
+    font-family: var(--font-display); font-weight:700; font-size:2rem; color: var(--accent);
+    box-shadow: 0 20px 40px -18px rgba(0,0,0,.6); margin-bottom: 20px;
+  }
   .eyebrow{
-    display:inline-flex; align-items:center; gap:8px;
-    font-size: .74rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
-    color: var(--accent); margin-bottom: 14px;
+    display:inline-flex; align-items:center; gap:8px; font-size:.72rem; font-weight:600;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin-bottom:12px;
   }
   .eyebrow::before{ content:""; width:16px; height:1px; background: var(--accent); }
 
+  /* scene 1 */
+  #sc1{ background: radial-gradient(60% 50% at 50% 24%, #23283A 0%, var(--bg) 70%); }
+  #sc1 .blob{ width:260px; height:260px; background:var(--accent); top:-60px; left:-60px; }
+  #sc1 h1{ font-size: 2.05rem; line-height:1.2; font-weight:700; }
+  #sc1 h1 em{ font-style:italic; color:var(--accent); font-weight:500; }
+  #sc1 .lede{ margin-top:14px; color:var(--ink-muted); font-size:1rem; max-width:28ch; }
+
+  /* scene 2 — pain point */
+  #sc2{ background: var(--bg); }
+  #sc2 .q{ font-size:1.55rem; line-height:1.4; font-weight:600; }
+  #sc2 .appx{ display:flex; gap:9px; margin-top:22px; }
+  .chip{ flex:1; aspect-ratio:1; border-radius:14px; background:var(--surface); border:1px solid var(--rule);
+    display:flex; align-items:center; justify-content:center; font-size:1rem; position:relative; }
+  .chip::before,.chip::after{ content:""; position:absolute; width:18px; height:2.5px; background:var(--down); border-radius:2px; }
+  .chip::before{ transform:rotate(45deg); } .chip::after{ transform:rotate(-45deg); }
+  #sc2 .punch{ margin-top:20px; font-size:1rem; color:var(--ink-muted); }
+  #sc2 .punch b{ color:var(--accent); font-weight:700; }
+
+  /* scene 3 — solution + phone */
+  #sc3{ background: radial-gradient(70% 55% at 50% 38%, #262B3A 0%, var(--bg) 72%); }
+  #sc3 .blob{ width:220px; height:220px; background:var(--accent-2); bottom:-40px; right:-40px; }
+  #sc3 h2{ font-size:2.1rem; font-weight:700; }
+  #sc3 h2 .gold{ color:var(--accent); }
+  #sc3 .tag{ margin-top:10px; font-size:.96rem; color:var(--ink-muted); }
+  .phone{ margin-top: 20px; width: 172px; border-radius:26px; background:#0B0C10; padding:8px;
+    box-shadow: 0 26px 60px -20px rgba(0,0,0,.65); border:1px solid #2A2E3A; }
+  .phone-screen{ background:#171A23; border-radius:18px; overflow:hidden; height: 300px; text-align:left; }
+  .phone-head{ padding:11px 11px 6px; font-family:var(--font-display); font-weight:700; font-size:.8rem; }
+  .phone-tick{ display:flex; gap:6px; padding:0 11px 8px; }
+  .phone-tick .c{ flex:1; background:var(--surface); border-radius:8px; padding:6px 7px; min-width:0; }
+  .phone-tick .l{ font-size:.5rem; color:var(--ink-faint); }
+  .phone-tick .v{ font-size:.64rem; font-weight:700; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .phone-rows{ padding:2px 11px; display:flex; flex-direction:column; gap:7px; }
+  .phone-rows .r{ display:flex; gap:7px; align-items:center; }
+  .dotcolor{ width:6px; height:6px; border-radius:50%; flex:none; }
+  .phone-rows .tx{ font-size:.6rem; color:var(--ink-muted); }
+
+  /* scene 4 — features quick hit */
+  #sc4{ background: var(--bg); }
+  #sc4 h2{ font-size:1.5rem; font-weight:700; }
+  .featgrid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:20px; width:100%; max-width:320px; }
+  .feat{ background:var(--surface); border:1px solid var(--rule); border-radius:14px; padding:14px 12px; text-align:left; }
+  .feat .ic{ font-size:1.2rem; }
+  .feat .t{ font-size:.78rem; font-weight:700; margin-top:6px; }
+  .feat .s{ font-size:.66rem; color:var(--ink-muted); margin-top:2px; }
+
+  /* scene 5 — CTA (final, holds) */
+  #sc5{ background: radial-gradient(65% 55% at 50% 30%, #262B3A 0%, var(--bg) 75%); }
+  #sc5 .blob{ width:240px; height:240px; background:var(--accent); top:38%; left:50%; transform:translate(-50%,-50%); }
+  #sc5 h2{ font-size:1.9rem; font-weight:700; }
+  #sc5 .tag{ margin-top:10px; color:var(--ink-muted); font-size:.96rem; }
   .btn{
     display:inline-flex; align-items:center; justify-content:center; gap:8px;
-    padding: 15px 28px; border-radius: 999px; font-weight: 700; font-size: .98rem;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--accent-ink);
-    border:none; text-decoration:none; box-shadow: 0 14px 30px -12px rgba(224,178,87,0.55);
+    padding:14px 26px; border-radius:999px; font-weight:700; font-size:.95rem;
+    background: linear-gradient(135deg,var(--accent),var(--accent-2)); color:var(--accent-ink);
+    border:none; text-decoration:none; box-shadow:0 14px 30px -12px rgba(224,178,87,.55);
+    margin-top:22px;
   }
-
-  /* ============ Screen 1 : Hero ============ */
-  #s1{ align-items:center; text-align:center; background:
-       radial-gradient(60% 50% at 50% 20%, #23283A 0%, var(--bg) 70%); }
-  #s1 .blob{ width: 260px; height: 260px; background: var(--accent); top: -60px; left: -60px; }
-  .mark{
-    width: 72px; height: 72px; border-radius: 20px; margin: 0 auto 22px;
-    display:flex; align-items:center; justify-content:center;
-    background: linear-gradient(145deg, #262B38, #171A23);
-    border: 1px solid var(--rule);
-    font-family: var(--font-display); font-weight: 700; font-size: 2rem; color: var(--accent);
-    box-shadow: 0 20px 40px -18px rgba(0,0,0,0.6);
-    animation: mark-in 1s cubic-bezier(.2,.8,.2,1) both;
-  }
-  @keyframes mark-in{ from{ opacity:0; transform: scale(.5) rotate(-14deg); } to{ opacity:1; transform: scale(1) rotate(0); } }
-  #s1 h1{ font-size: 2.15rem; line-height: 1.18; font-weight: 700; }
-  #s1 h1 em{ font-style: italic; color: var(--accent); font-weight: 500; }
-  #s1 .lede{ margin-top: 16px; color: var(--ink-muted); font-size: 1.02rem; max-width: 30ch; margin-inline:auto; }
-  .scrolldown{
-    position:absolute; bottom: 28px; left:50%; transform: translateX(-50%);
-    display:flex; flex-direction:column; align-items:center; gap:6px; color: var(--ink-faint); font-size:.72rem;
-    animation: bob 1.8s ease-in-out infinite;
-  }
-  @keyframes bob{ 0%,100%{ transform: translate(-50%,0);} 50%{ transform: translate(-50%,6px);} }
-  @media (prefers-reduced-motion: reduce){ .scrolldown{ animation:none; } }
-
-  /* ============ Screen 2 : Pain point ============ */
-  #s2{ background: var(--bg); }
-  #s2 .q{ font-size: 1.7rem; line-height:1.4; font-weight:600; }
-  #s2 .q .w{ display:inline-block; opacity:0; filter: blur(6px); transform: translateY(10px); transition: all .6s ease; }
-  #s2.is-in .q .w{ opacity:1; filter: blur(0); transform: translateY(0); }
-  .app-row{ display:flex; gap:10px; margin-top: 28px; }
-  .app-chip{
-    flex:1; aspect-ratio:1; border-radius: 16px; background: var(--surface); border:1px solid var(--rule);
-    display:flex; align-items:center; justify-content:center; font-size: 1.1rem; color: var(--ink-faint);
-    opacity:0; transform: scale(.7);
-  }
-  #s2.is-in .app-chip{ opacity:1; transform: scale(1); transition: all .5s cubic-bezier(.3,1.4,.4,1); }
-  #s2.is-in .app-chip:nth-child(1){ transition-delay: .1s; }
-  #s2.is-in .app-chip:nth-child(2){ transition-delay: .2s; }
-  #s2.is-in .app-chip:nth-child(3){ transition-delay: .3s; }
-  #s2.is-in .app-chip:nth-child(4){ transition-delay: .4s; }
-  #s2.is-in .app-chip:nth-child(5){ transition-delay: .5s; }
-  .app-chip.x::before, .app-chip.x::after{
-    content:""; position:absolute; width: 20px; height: 2.5px; background: var(--down); border-radius:2px;
-  }
-  .app-chip.x{ position:relative; }
-  .app-chip.x::before{ transform: rotate(45deg); }
-  .app-chip.x::after{ transform: rotate(-45deg); }
-  #s2 .punch{ margin-top: 26px; font-size: 1.05rem; color: var(--ink-muted); }
-  #s2 .punch b{ color: var(--accent); font-weight: 700; }
-
-  /* ============ Screen 3 : Solution reveal ============ */
-  #s3{ text-align:center; background: radial-gradient(70% 55% at 50% 40%, #262B3A 0%, var(--bg) 72%); }
-  #s3 .blob{ width:220px; height:220px; background:var(--accent-2); bottom:-40px; right:-40px; }
-  #s3 h2{ font-size: 2.3rem; font-weight:700; }
-  #s3 h2 .gold{ color: var(--accent); }
-  #s3 .tag{ margin-top: 14px; font-size: 1.05rem; color: var(--ink-muted); }
-  .phone{
-    margin: 30px auto 0; width: 210px; border-radius: 30px; background: #0B0C10;
-    padding: 9px; box-shadow: 0 30px 70px -22px rgba(0,0,0,0.65); border: 1px solid #2A2E3A;
-  }
-  .phone-screen{ background: var(--bg-2); border-radius: 21px; overflow:hidden; height: 400px; position:relative; }
-  .phone-head{ padding: 14px 14px 8px; font-family: var(--font-display); font-weight:700; font-size: .92rem; color: var(--ink); text-align:left; }
-  .phone-tick{ display:flex; gap:8px; padding: 0 14px 10px; }
-  .phone-tick .c{ flex:1; background: var(--surface); border-radius: 9px; padding: 7px 8px; text-align:left; }
-  .phone-tick .c .l{ font-size: .56rem; color: var(--ink-faint); }
-  .phone-tick .c .v{ font-size: .74rem; font-weight:700; margin-top:2px; }
-  .phone-rows{ padding: 2px 14px; display:flex; flex-direction:column; gap: 9px; text-align:left; }
-  .phone-rows .r{ display:flex; gap:8px; align-items:center; opacity:0; transform: translateX(14px); }
-  #s3.is-in .phone-rows .r{ animation: row-in .5s ease forwards; }
-  #s3.is-in .phone-rows .r:nth-child(1){ animation-delay:.9s; }
-  #s3.is-in .phone-rows .r:nth-child(2){ animation-delay: 1.05s; }
-  #s3.is-in .phone-rows .r:nth-child(3){ animation-delay: 1.2s; }
-  @keyframes row-in{ to{ opacity:1; transform:none; } }
-  .phone-rows .dotcolor{ width:7px; height:7px; border-radius:50%; flex:none; }
-  .phone-rows .tx{ font-size: .68rem; color: var(--ink-muted); }
-
-  /* ============ Screen 4 : Live quotes stat ============ */
-  #s4{ background: var(--bg); }
-  .stat-grid{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 26px; }
-  .stat-card{ background: var(--surface); border:1px solid var(--rule); border-radius: 16px; padding: 18px 16px; }
-  .stat-card .lab{ font-size: .72rem; color: var(--ink-faint); }
-  .stat-card .val{ font-family: var(--font-display); font-size: 1.5rem; font-weight:700; margin-top: 6px; }
-  .stat-card .chg{ font-size: .78rem; margin-top: 4px; font-weight:600; }
-  .up{ color: var(--up); } .down{ color: var(--down); }
-
-  /* ============ Screen 5 : News feed ============ */
-  #s5{ background: var(--bg); }
-  .feedcards{ margin-top: 22px; display:flex; flex-direction:column; gap: 12px; }
-  .feedcard{
-    display:flex; gap: 12px; background: var(--surface); border:1px solid var(--rule);
-    border-radius: 14px; padding: 12px; align-items:center;
-  }
-  .feedcard .ic{ width: 42px; height: 42px; border-radius: 10px; flex:none; display:flex; align-items:center; justify-content:center; font-size:1.1rem; }
-  .feedcard .tag{ font-size: .62rem; font-weight:700; text-transform:uppercase; letter-spacing:.03em; }
-  .feedcard .ti{ font-size: .84rem; font-weight:600; margin-top: 3px; line-height:1.35; }
-
-  /* ============ Screen 6 : Languages ============ */
-  #s6{ text-align:center; background: var(--bg); }
-  .langwave{ display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top: 24px; }
-  .lchip{
-    padding: 10px 18px; border-radius: 999px; background: var(--surface); border: 1px solid var(--rule);
-    font-size: .92rem; font-weight:600; opacity:0; transform: translateY(16px) scale(.9);
-  }
-  #s6.is-in .lchip{ animation: pop-in .55s cubic-bezier(.3,1.5,.4,1) forwards; }
-  #s6.is-in .lchip:nth-child(1){ animation-delay:.05s; }
-  #s6.is-in .lchip:nth-child(2){ animation-delay:.16s; }
-  #s6.is-in .lchip:nth-child(3){ animation-delay:.27s; }
-  #s6.is-in .lchip:nth-child(4){ animation-delay:.38s; }
-  #s6.is-in .lchip:nth-child(5){ animation-delay:.49s; }
-  @keyframes pop-in{ to{ opacity:1; transform:none; } }
-  .modepair{ margin-top: 30px; display:flex; justify-content:center; gap: 14px; }
-  .modeicon{ width: 54px; height:54px; border-radius:16px; background:var(--surface); border:1px solid var(--rule); display:flex; align-items:center; justify-content:center; font-size:1.3rem; }
-
-  /* ============ Screen 7 : CTA ============ */
-  #s7{
-    align-items:center; text-align:center;
-    background: radial-gradient(65% 55% at 50% 30%, #262B3A 0%, var(--bg) 75%);
-  }
-  #s7 .blob{ width:240px; height:240px; background: var(--accent); top:40%; left:50%; transform:translate(-50%,-50%); }
-  #s7 h2{ font-size: 2rem; font-weight:700; }
-  #s7 .tag{ margin-top: 12px; color: var(--ink-muted); font-size: 1rem; }
-  .qr{
-    margin: 26px auto 0; width: 128px; height:128px; border-radius: 18px; background: #fff;
-    display:flex; align-items:center; justify-content:center; color:#11131A; font-size:.7rem; font-weight:700;
-    padding: 10px; text-align:center; line-height:1.3;
-  }
-  #s7 .fine{ margin-top: 22px; font-size: .78rem; color: var(--ink-faint); }
-  .pulse{ animation: pulse 2.4s ease-in-out infinite; }
-  @keyframes pulse{ 0%,100%{ box-shadow: 0 14px 30px -12px rgba(224,178,87,0.55);} 50%{ box-shadow: 0 14px 44px -10px rgba(224,178,87,0.85);} }
-  @media (prefers-reduced-motion: reduce){ .pulse{ animation:none; } }
+  .pulse{ animation:pulse 2.2s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{ box-shadow:0 14px 30px -12px rgba(224,178,87,.55);} 50%{ box-shadow:0 14px 44px -10px rgba(224,178,87,.85);} }
+  @media (prefers-reduced-motion:reduce){ .pulse{ animation:none; } }
+  #sc5 .fine{ margin-top:18px; font-size:.74rem; color:var(--ink-faint); }
 </style>
 </head>
 <body>
 
-<div class="stage">
-  <div class="dots" id="dots"></div>
-  <div class="scroller" id="scroller">
-
-    <!-- 1 : HERO -->
-    <section class="screen" id="s1">
-      <div class="blob"></div>
-      <div class="mark">鼎</div>
-      <h1 class="rv rv1">把全球财经<br>装进<em>口袋</em>里</h1>
-      <p class="lede rv rv2">鼎合资讯 · 行情与资讯，合而为一</p>
-      <div class="scrolldown">向上滑动 ⌃</div>
-    </section>
-
-    <!-- 2 : PAIN POINT -->
-    <section class="screen" id="s2">
-      <div class="eyebrow rv rv1">真实处境</div>
-      <p class="q">
-        <span class="w">还在</span> <span class="w">同时</span> <span class="w">打开</span> <span class="w">五个</span> <span class="w">App</span><br>
-        <span class="w">查</span> <span class="w">行情</span> <span class="w">和</span> <span class="w">资讯</span><span class="w">？</span>
-      </p>
-      <div class="app-row">
-        <div class="app-chip x">📈</div>
-        <div class="app-chip x">📰</div>
-        <div class="app-chip x">💬</div>
-        <div class="app-chip x">₿</div>
-        <div class="app-chip x">🔔</div>
+<div class="stage" id="stage">
+  <div class="chrome">
+    <div class="segments" id="segments"></div>
+    <div class="chrome-row">
+      <span class="adtag">广告</span>
+      <div class="skipbtn" id="skipBtn">
+        <span class="ring" id="ring" style="--pct:0%"></span>
+        <span id="skipLabel">跳过</span>
       </div>
-      <p class="punch">其实只需要 <b>一个</b> 就够了。</p>
-    </section>
-
-    <!-- 3 : SOLUTION -->
-    <section class="screen" id="s3">
-      <div class="blob"></div>
-      <div class="eyebrow rv rv1" style="justify-content:center;">一站解决方案</div>
-      <h2 class="rv rv2">鼎合资讯<span class="gold">。</span></h2>
-      <p class="tag rv rv3">A股 · 港股 · 美股 · 加密货币 · 全球资讯</p>
-      <div class="phone rv rv4">
-        <div class="phone-screen">
-          <div class="phone-head">鼎合资讯</div>
-          <div class="phone-tick">
-            <div class="c"><div class="l">上证指数</div><div class="v num">3627.56</div></div>
-            <div class="c"><div class="l">恒生指数</div><div class="v num">19328.4</div></div>
-            <div class="c"><div class="l">纳斯达克</div><div class="v num">19,812</div></div>
-          </div>
-          <div class="phone-rows">
-            <div class="r"><span class="dotcolor" style="background:#2563EB"></span><span class="tx">科技龙头公布季度财报</span></div>
-            <div class="r"><span class="dotcolor" style="background:#C026D3"></span><span class="tx">比特币突破关键阻力位</span></div>
-            <div class="r"><span class="dotcolor" style="background:#9333EA"></span><span class="tx">央行利率决议今晚公布</span></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4 : LIVE QUOTES -->
-    <section class="screen" id="s4">
-      <div class="eyebrow rv rv1">功能一</div>
-      <h2 class="rv rv2" style="font-size:1.7rem;">行情，秒级直达</h2>
-      <p class="rv rv3" style="color:var(--ink-muted); margin-top:10px;">四大市场放进同一屏，交易时段自动刷新</p>
-      <div class="stat-grid">
-        <div class="stat-card rv rv2">
-          <div class="lab">上证指数</div>
-          <div class="val num" data-count="3627.56">0</div>
-          <div class="chg down">▼ 0.14%</div>
-        </div>
-        <div class="stat-card rv rv3">
-          <div class="lab">恒生指数</div>
-          <div class="val num" data-count="19328.4">0</div>
-          <div class="chg up">▲ 0.52%</div>
-        </div>
-        <div class="stat-card rv rv4">
-          <div class="lab">纳斯达克</div>
-          <div class="val num" data-count="19812" data-int="1">0</div>
-          <div class="chg up">▲ 0.31%</div>
-        </div>
-        <div class="stat-card rv rv5">
-          <div class="lab">BTC</div>
-          <div class="val num" data-count="97420" data-int="1">0</div>
-          <div class="chg up">▲ 1.80%</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 5 : NEWS FEED -->
-    <section class="screen" id="s5">
-      <div class="eyebrow rv rv1">功能二</div>
-      <h2 class="rv rv2" style="font-size:1.7rem;">资讯，按你的方式读</h2>
-      <p class="rv rv3" style="color:var(--ink-muted); margin-top:10px;">为你推荐 · 关注 · 7x24快讯 + 自定义RSS订阅源</p>
-      <div class="feedcards">
-        <div class="feedcard rv rv2">
-          <div class="ic" style="background:#EFF6FF;">📊</div>
-          <div><div class="tag" style="color:#2563EB;">公司</div><div class="ti">科技龙头公布季度财报，营收超预期</div></div>
-        </div>
-        <div class="feedcard rv rv3">
-          <div class="ic" style="background:#FDF2FA;">₿</div>
-          <div><div class="tag" style="color:#C026D3;">加密</div><div class="ti">比特币突破关键阻力位，机构资金持续流入</div></div>
-        </div>
-        <div class="feedcard rv rv4">
-          <div class="ic" style="background:#FAF5FF;">🏛️</div>
-          <div><div class="tag" style="color:#9333EA;">宏观</div><div class="ti">央行利率决议今晚公布，市场静待信号</div></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 6 : LANGUAGES & PERSONALIZATION -->
-    <section class="screen" id="s6">
-      <div class="eyebrow rv rv1" style="justify-content:center;">功能三</div>
-      <h2 class="rv rv2" style="font-size:1.7rem;">跟随你的语言与习惯</h2>
-      <div class="langwave">
-        <div class="lchip">简体中文</div>
-        <div class="lchip">繁體中文</div>
-        <div class="lchip">粵語</div>
-        <div class="lchip">English</div>
-        <div class="lchip">日本語</div>
-      </div>
-      <div class="modepair rv rv5">
-        <div class="modeicon">☀️</div>
-        <div class="modeicon">🌙</div>
-      </div>
-      <p class="rv rv6" style="margin-top:14px; color:var(--ink-muted); font-size:.92rem;">深色模式 · 涨跌配色 · 文字大小，随手调整</p>
-    </section>
-
-    <!-- 7 : CTA -->
-    <section class="screen" id="s7">
-      <div class="blob"></div>
-      <div class="mark rv rv1" style="animation:none;">鼎</div>
-      <h2 class="rv rv2">即将登陆 App Store</h2>
-      <p class="tag rv rv3">鼎合资讯 · DH News</p>
-      <div class="qr rv rv4">扫码<br>获取上线通知</div>
-      <a href="#" class="btn pulse rv rv5" style="margin-top:24px;" onclick="return false;">敬请期待</a>
-      <p class="fine rv rv6">适用于 iPhone · iOS 26 及以上</p>
-    </section>
-
+    </div>
   </div>
+
+  <!-- SCENE 1 : brand hit -->
+  <section class="scene active" id="sc1">
+    <div class="blob"></div>
+    <div class="mark el d1">鼎</div>
+    <h1 class="el d2">把全球财经<br>装进<em>口袋</em>里</h1>
+    <p class="lede el d3">鼎合资讯 · 行情与资讯，合而为一</p>
+  </section>
+
+  <!-- SCENE 2 : pain point -->
+  <section class="scene" id="sc2">
+    <div class="eyebrow el d1">真实处境</div>
+    <p class="q el d2">还在同时打开五个App<br>查行情和资讯？</p>
+    <div class="appx el d3">
+      <div class="chip">📈</div><div class="chip">📰</div><div class="chip">💬</div><div class="chip">₿</div><div class="chip">🔔</div>
+    </div>
+    <p class="punch el d4">其实只需要 <b>一个</b> 就够了。</p>
+  </section>
+
+  <!-- SCENE 3 : solution + phone -->
+  <section class="scene" id="sc3">
+    <div class="blob"></div>
+    <div class="eyebrow el d1">一站解决方案</div>
+    <h2 class="el d2">鼎合资讯<span class="gold">。</span></h2>
+    <p class="tag el d3">A股 · 港股 · 美股 · 加密货币 · 全球资讯</p>
+    <div class="phone el d4">
+      <div class="phone-screen">
+        <div class="phone-head">鼎合资讯</div>
+        <div class="phone-tick">
+          <div class="c"><div class="l">上证指数</div><div class="v num">3627.56</div></div>
+          <div class="c"><div class="l">恒生指数</div><div class="v num">19328.4</div></div>
+          <div class="c"><div class="l">纳斯达克</div><div class="v num">19,812</div></div>
+        </div>
+        <div class="phone-rows">
+          <div class="r"><span class="dotcolor" style="background:#2563EB"></span><span class="tx">科技龙头公布季度财报</span></div>
+          <div class="r"><span class="dotcolor" style="background:#C026D3"></span><span class="tx">比特币突破关键阻力位</span></div>
+          <div class="r"><span class="dotcolor" style="background:#9333EA"></span><span class="tx">央行利率决议今晚公布</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 4 : features -->
+  <section class="scene" id="sc4">
+    <div class="eyebrow el d1">核心能力</div>
+    <h2 class="el d2">行情 + 资讯 + 多语言</h2>
+    <div class="featgrid">
+      <div class="feat el d3"><div class="ic">📊</div><div class="t">实时行情</div><div class="s">四大市场秒级刷新</div></div>
+      <div class="feat el d4"><div class="ic">📰</div><div class="t">智能资讯</div><div class="s">为你推荐 + 自定义订阅</div></div>
+      <div class="feat el d5"><div class="ic">🌐</div><div class="t">多语言</div><div class="s">中/英/日全支持</div></div>
+      <div class="feat el d6"><div class="ic">🌙</div><div class="t">深色模式</div><div class="s">护眼涨跌配色</div></div>
+    </div>
+  </section>
+
+  <!-- SCENE 5 : CTA, final, holds -->
+  <section class="scene" id="sc5">
+    <div class="blob"></div>
+    <div class="mark el d1">鼎</div>
+    <h2 class="el d2">即将登陆 App Store</h2>
+    <p class="tag el d3">鼎合资讯 · DH News</p>
+    <a href="#" class="btn pulse el d4" onclick="return false;">敬请期待</a>
+    <p class="fine el d5">适用于 iPhone · iOS 26 及以上</p>
+  </section>
 </div>
 
 <script>
 (function(){
-  var screens = Array.from(document.querySelectorAll('section.screen'));
-  var dotsWrap = document.getElementById('dots');
-  screens.forEach(function(_, i){
-    var d = document.createElement('div');
-    d.className = 'dot' + (i === 0 ? ' active' : '');
-    dotsWrap.appendChild(d);
-  });
-  var dots = Array.from(dotsWrap.children);
+  var scenes = Array.from(document.querySelectorAll('.scene'));
+  var durations = [2300, 2200, 2800, 2600, 999999]; // ms per scene; last one holds
+  var total = durations.slice(0, -1).reduce(function(a,b){ return a+b; }, 0);
+  var segWrap = document.getElementById('segments');
+  var ring = document.getElementById('ring');
+  var skipBtn = document.getElementById('skipBtn');
+  var skipLabel = document.getElementById('skipLabel');
 
-  var counted = new WeakSet();
-  function animateCount(el){
-    if (counted.has(el)) return;
-    counted.add(el);
-    var target = parseFloat(el.getAttribute('data-count'));
-    var isInt = el.getAttribute('data-int') === '1';
-    var start = performance.now();
-    var dur = 1100;
-    function step(now){
-      var t = Math.min(1, (now - start) / dur);
-      var eased = 1 - Math.pow(1 - t, 3);
-      var val = target * eased;
-      el.textContent = isInt
-        ? Math.round(val).toLocaleString('en-US')
-        : val.toFixed(2);
-      if (t < 1) requestAnimationFrame(step);
+  scenes.forEach(function(_, i){
+    var s = document.createElement('div');
+    s.className = 'seg';
+    s.innerHTML = '<i></i>';
+    segWrap.appendChild(s);
+  });
+  var segs = Array.from(segWrap.children);
+
+  var idx = 0;
+  var timer = null;
+  var skipTimerStart = Date.now();
+  var skipDurationMs = total; // countdown matches full sequence
+
+  function renderSkipCountdown(){
+    var elapsed = Date.now() - skipTimerStart;
+    var remain = Math.max(0, Math.ceil((skipDurationMs - elapsed) / 1000));
+    var pct = Math.min(100, (elapsed / skipDurationMs) * 100);
+    ring.style.setProperty('--pct', pct + '%');
+    if (remain > 0){
+      skipLabel.textContent = '跳过 ' + remain;
+    } else {
+      skipLabel.textContent = '跳过';
     }
-    requestAnimationFrame(step);
+  }
+  var ringInterval = setInterval(renderSkipCountdown, 100);
+  renderSkipCountdown();
+
+  function goTo(i){
+    scenes[idx].classList.remove('active');
+    segs[idx].classList.remove('live');
+    segs[idx].classList.add('done');
+    idx = i;
+    scenes[idx].classList.add('active');
+    var seg = segs[idx];
+    if (idx < segs.length - 1){
+      seg.classList.add('live');
+      seg.querySelector('i').style.animationDuration = durations[idx] + 'ms';
+    } else {
+      seg.classList.add('done');
+    }
   }
 
-  var io = new IntersectionObserver(function(entries){
-    entries.forEach(function(entry){
-      var idx = screens.indexOf(entry.target);
-      if (entry.isIntersecting && entry.intersectionRatio > 0.55){
-        entry.target.classList.add('is-in');
-        dots.forEach(function(d,i){ d.classList.toggle('active', i === idx); });
-        entry.target.querySelectorAll('.val.num[data-count]').forEach(animateCount);
-      }
-    });
-  }, { root: document.getElementById('scroller'), threshold: [0, 0.55, 1] });
+  function advance(){
+    if (idx >= scenes.length - 1) return;
+    timer = setTimeout(function(){
+      goTo(idx + 1);
+      advance();
+    }, durations[idx]);
+  }
 
-  screens.forEach(function(s){ io.observe(s); });
+  // kick off scene 1's own progress segment
+  segs[0].classList.add('live');
+  segs[0].querySelector('i').style.animationDuration = durations[0] + 'ms';
+  advance();
+
+  skipBtn.addEventListener('click', function(){
+    clearTimeout(timer);
+    clearInterval(ringInterval);
+    segs.forEach(function(s){ s.classList.remove('live'); s.classList.add('done'); });
+    scenes[idx].classList.remove('active');
+    idx = scenes.length - 1;
+    scenes[idx].classList.add('active');
+    skipBtn.style.display = 'none';
+  });
 })();
 </script>
 
